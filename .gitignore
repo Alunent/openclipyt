@@ -12,3 +12,4 @@ site/node_modules
 *.zip
 .env
 .env.*
+*.whl
