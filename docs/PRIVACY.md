@@ -28,7 +28,7 @@ Cuando exista un servicio de links compartibles (`server/` u otra instancia self
 
 ## Donaciones
 
-Las donaciones (“Invítame un café”) son **voluntarias** y van a las direcciones o plataformas que indiques en la UI. OpenClip no procesa pagos ni impone paywall. Las direcciones cripto en el repositorio pueden ser placeholders hasta que los mantenedores las sustituyan.
+Las donaciones (“Invítame un café”) son **voluntarias** y van a las direcciones o plataformas publicadas en la landing / opciones. OpenClip no procesa pagos ni impone paywall. Revisa siempre la red (p. ej. BSC BEP-20 vs Ethereum) antes de enviar fondos.
 
 ## Terceros
 

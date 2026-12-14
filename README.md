@@ -56,7 +56,7 @@ Si existe `server/` (share self-hostable), ver su propio `package.json`.
 
 ## Opciones y donaciones
 
-En la página de opciones puedes configurar duración por defecto, tamaño del buffer y datos de “invítame un café” (BTC / ETH·USDC / SOL y URL de Ko-fi o Buy Me a Coffee). Sin paywall. La landing en `site/` muestra los mismos placeholders de cripto + QR.
+En la página de opciones puedes configurar duración por defecto, tamaño del buffer y datos de “invítame un café” (BTC BEP-20, Ethereum/USDC, SOL BEP-20 y URL de Ko-fi o Buy Me a Coffee). Sin paywall. La landing en `site/` muestra las direcciones de donación del proyecto + QR.
 
 ## Privacidad y derechos
 

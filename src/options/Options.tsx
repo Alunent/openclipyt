@@ -73,17 +73,17 @@ export function Options() {
           probado.
         </p>
         <div className="field">
-          <label htmlFor="btc">Bitcoin (BTC)</label>
+          <label htmlFor="btc">BTC (BEP-20 · BSC)</label>
           <input
             id="btc"
             type="text"
-            placeholder="bc1…"
+            placeholder="0x…"
             value={settings.cryptoBtc}
             onChange={(e) => update("cryptoBtc", e.target.value)}
           />
         </div>
         <div className="field">
-          <label htmlFor="eth">Ethereum / USDC (ETH)</label>
+          <label htmlFor="eth">Ethereum / USDC</label>
           <input
             id="eth"
             type="text"
@@ -93,11 +93,11 @@ export function Options() {
           />
         </div>
         <div className="field">
-          <label htmlFor="sol">Solana (SOL)</label>
+          <label htmlFor="sol">SOL (BEP-20 · BSC)</label>
           <input
             id="sol"
             type="text"
-            placeholder="…"
+            placeholder="0x…"
             value={settings.cryptoSol}
             onChange={(e) => update("cryptoSol", e.target.value)}
           />

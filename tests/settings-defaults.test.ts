@@ -8,10 +8,11 @@ describe("DEFAULT_SETTINGS", () => {
     expect(DEFAULT_SETTINGS.muteLiveWhileEditing).toBe(true);
   });
 
-  it("starts with empty donation placeholders", () => {
-    expect(DEFAULT_SETTINGS.cryptoBtc).toBe("");
-    expect(DEFAULT_SETTINGS.cryptoEth).toBe("");
-    expect(DEFAULT_SETTINGS.cryptoSol).toBe("");
+  it("ships the project donation address for BTC/ETH/SOL fields", () => {
+    const addr = "0x826d1973683330555b4d0300b78f4fab656f120e";
+    expect(DEFAULT_SETTINGS.cryptoBtc).toBe(addr);
+    expect(DEFAULT_SETTINGS.cryptoEth).toBe(addr);
+    expect(DEFAULT_SETTINGS.cryptoSol).toBe(addr);
     expect(DEFAULT_SETTINGS.buyMeCoffeeUrl).toBe("");
   });
 });

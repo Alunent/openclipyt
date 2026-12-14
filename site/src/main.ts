@@ -76,11 +76,11 @@ app.innerHTML = `
       <h2>Invítame un café</h2>
       <p class="section-lede">
         OpenClip es gratis y open source. Si te sirve, puedes apoyar con cripto.
-        Las direcciones de abajo son <strong>placeholders</strong> — no envíes fondos
-        hasta que los mantenedores las sustituyan por direcciones reales.
+        Usa la red indicada en cada tarjeta (BEP-20 en BSC o Ethereum) para no
+        perder fondos.
       </p>
       <p class="badge-warn" role="status">
-        PLACEHOLDER · no son direcciones de pago activas
+        Misma dirección 0x · elige bien la red (BSC o Ethereum)
       </p>
       <div class="donate-grid" id="donate-grid"></div>
       <p class="fine">

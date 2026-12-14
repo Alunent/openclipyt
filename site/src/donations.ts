@@ -1,23 +1,22 @@
 /**
- * Direcciones de donación — PLACEHOLDERS.
- * Sustituye estos valores por direcciones reales antes de un release público.
- * No uses estas cadenas como destinos de pago.
+ * Direcciones de donación públicas (mantenidas por el proyecto).
+ * BTC y SOL aquí son tokens BEP-20 en BNB Smart Chain; USDC en Ethereum.
  */
 export const DONATIONS = {
   btc: {
-    label: "Bitcoin (BTC)",
-    network: "Bitcoin · on-chain / Lightning (dirección on-chain de ejemplo)",
-    address: "bc1qPLACEHOLDER_REPLACE_WITH_REAL_BTC_ADDRESS000000",
+    label: "BTC (BEP-20)",
+    network: "BNB Smart Chain · Bitcoin BEP-20",
+    address: "0x826d1973683330555b4d0300b78f4fab656f120e",
   },
   eth: {
     label: "Ethereum / USDC",
-    network: "Ethereum · ETH o USDC (ERC-20) — misma dirección 0x",
-    address: "0xPLACEHOLDER_REPLACE_WITH_REAL_ETH_OR_USDC_ADDRESS00",
+    network: "Ethereum · ETH o USDC (ERC-20)",
+    address: "0x826d1973683330555b4d0300b78f4fab656f120e",
   },
   sol: {
-    label: "Solana (SOL)",
-    network: "Solana · SOL u USDC (SPL)",
-    address: "PLACEHOLDER_REPLACE_WITH_REAL_SOL_ADDRESS_000000000",
+    label: "SOL (BEP-20)",
+    network: "BNB Smart Chain · SOL BEP-20",
+    address: "0x826d1973683330555b4d0300b78f4fab656f120e",
   },
 } as const;
 
