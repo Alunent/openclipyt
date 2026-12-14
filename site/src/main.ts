@@ -57,27 +57,64 @@ app.innerHTML = `
     <section id="instalar" class="section">
       <h2>Instalar en Chrome o Brave</h2>
       <p class="section-lede">
-        OpenClip todavía no se publica en la tienda de extensiones. Se carga como
-        extensión local (unpacked), en 1 minuto.
+        Aún no está en la Chrome Web Store. Se carga como extensión local en ~1 minuto.
+        Guía escrita para compartir:
+        <a href="/guia-instalacion.md" download>GUIA-INSTALACION.md</a>.
       </p>
-      <ol class="steps">
-        <li>
-          <strong>Descarga</strong>
-          <a href="/openclip-extension.zip" download>openclip-extension.zip</a>
-          y descomprímelo (debe quedar un <code>manifest.json</code> a la vista).
-        </li>
-        <li>
-          Abre <code>chrome://extensions</code> o <code>brave://extensions</code>
-          y activa <strong>Modo de desarrollador</strong>.
-        </li>
-        <li>
-          Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta descomprimida.
-        </li>
-        <li>
-          Entra a un <strong>YouTube Live</strong>, espera a que caliente el buffer y usa
-          <strong>Clip</strong> o <kbd>Alt+X</kbd>.
-        </li>
-      </ol>
+      <div class="install-cta">
+        <a class="btn primary" href="/openclip-extension.zip" download>1 · Descargar zip</a>
+        <span class="install-cta-note">Descomprímelo hasta ver <code>manifest.json</code></span>
+      </div>
+      <div class="guide-grid">
+        <figure class="guide-card">
+          <img
+            src="/guide/01-extensions-developer.png"
+            alt="chrome://extensions con Modo de desarrollador activado"
+            loading="lazy"
+          />
+          <figcaption>
+            <span class="step-num">2</span>
+            Abre <code>chrome://extensions</code> o <code>brave://extensions</code>
+            y activa <strong>Developer mode</strong> / Modo de desarrollador.
+          </figcaption>
+        </figure>
+        <figure class="guide-card">
+          <img
+            src="/guide/02-load-unpacked.png"
+            alt="Botón Load unpacked resaltado en la página de extensiones"
+            loading="lazy"
+          />
+          <figcaption>
+            <span class="step-num">3</span>
+            Pulsa <strong>Load unpacked</strong> / <strong>Cargar descomprimida</strong>
+            y elige la carpeta descomprimida (no el .zip).
+          </figcaption>
+        </figure>
+        <figure class="guide-card">
+          <img
+            src="/guide/03-extension-loaded.png"
+            alt="OpenClip 0.1.0 instalada y activada en extensiones"
+            loading="lazy"
+          />
+          <figcaption>
+            <span class="step-num">4</span>
+            Debe aparecer <strong>OpenClip 0.1.0</strong> activada. El aviso de
+            “origen no verificado” es normal fuera de la tienda.
+          </figcaption>
+        </figure>
+        <figure class="guide-card">
+          <img
+            src="/guide/04-youtube-clip.jpg"
+            alt="Ilustración del botón Clip en un player de live"
+            loading="lazy"
+          />
+          <figcaption>
+            <span class="step-num">5</span>
+            En un <strong>YouTube Live</strong>, espera unos segundos y usa
+            <strong>Clip</strong> o <kbd>Alt+X</kbd>.
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
     <section id="como" class="section">

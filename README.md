@@ -10,6 +10,11 @@ Extensión **open source** (MIT) para Chrome, Brave y otros Chromium: clips de *
 
 Local-first, sin paywall. Nombre de trabajo (puede renombrarse antes del store).
 
+## Instalar (usuarios)
+
+Guía paso a paso (para compartir): [`docs/GUIA-INSTALACION.md`](docs/GUIA-INSTALACION.md).  
+Zip listo: `site/public/openclip-extension.zip` (también en la landing).
+
 ## Instalar (desarrollo)
 
 Requisitos: **Node.js 22+** y npm.
