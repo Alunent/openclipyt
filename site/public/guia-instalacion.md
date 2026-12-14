@@ -4,7 +4,9 @@
 
 ## Qué necesitas
 
-1. El archivo **`openclip-extension.zip`** (te lo pasan junto con esta guía, o lo descargas desde la landing del proyecto).
+1. El archivo **`openclip-extension.zip`** desde
+   [GitHub Releases](https://github.com/Alunent/openclipyt/releases/latest)
+   (o el enlace “Descargar” de la landing).
 2. Chrome o Brave actualizado.
 3. Un live de YouTube para probar.
 
@@ -53,7 +55,7 @@ En `chrome://extensions` → OpenClip → **Details** → **Extension options** 
 
 ## Actualizaciones
 
-Desde la v0.2.0, OpenClip **busca nuevas versiones** en GitHub Releases. Si hay update, el popup y Opciones te avisan con un link al zip. Sigue siendo instalación unpacked: descarga → descomprime → **recargar** la extensión.
+Desde la v0.2.0, OpenClip **busca nuevas versiones** en GitHub Releases. Si hay update: badge **UPD**, popup, banner en YouTube, Opciones y una notificación del navegador, con link al zip. Sigue siendo instalación unpacked: descarga → descomprime → **recargar** la extensión.
 
 Más detalle: [`docs/UPDATES.md`](UPDATES.md).
 

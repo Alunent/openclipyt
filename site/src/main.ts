@@ -2,6 +2,11 @@ import QRCode from "qrcode";
 import { DONATIONS, type DonationKey } from "./donations";
 import "./style.css";
 
+const RELEASE_LATEST =
+  "https://github.com/Alunent/openclipyt/releases/latest";
+const RELEASE_ZIP =
+  "https://github.com/Alunent/openclipyt/releases/latest/download/openclip-extension.zip";
+
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("#app missing");
 
@@ -14,7 +19,7 @@ app.innerHTML = `
       <a href="#como">Cómo funciona</a>
       <a href="#privacidad">Privacidad</a>
       <a href="#cafe">Invítame un café</a>
-      <a class="nav-cta" href="/openclip-extension.zip" download>Descargar</a>
+      <a class="nav-cta" href="${RELEASE_ZIP}">Descargar</a>
     </nav>
   </header>
 
@@ -28,14 +33,15 @@ app.innerHTML = `
           trim y descarga. Sin paywall.
         </p>
         <div class="cta-row">
-          <a class="btn primary" href="/openclip-extension.zip" download>
+          <a class="btn primary" href="${RELEASE_ZIP}">
             Descargar extensión
           </a>
           <a class="btn ghost" href="#instalar">Cómo instalar</a>
         </div>
         <p class="fine hero-note">
           Aún no está en la Chrome Web Store. Instálala unpacked en Chrome o Brave
-          (pasos abajo).
+          (pasos abajo). El zip sale de
+          <a href="${RELEASE_LATEST}">GitHub Releases</a>.
         </p>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -62,7 +68,7 @@ app.innerHTML = `
         <a href="/guia-instalacion.md" download>GUIA-INSTALACION.md</a>.
       </p>
       <div class="install-cta">
-        <a class="btn primary" href="/openclip-extension.zip" download>1 · Descargar zip</a>
+        <a class="btn primary" href="${RELEASE_ZIP}">1 · Descargar zip</a>
         <span class="install-cta-note">Descomprímelo hasta ver <code>manifest.json</code></span>
       </div>
       <div class="guide-grid">
@@ -93,12 +99,12 @@ app.innerHTML = `
         <figure class="guide-card">
           <img
             src="/guide/03-extension-loaded.png"
-            alt="OpenClip 0.1.0 instalada y activada en extensiones"
+            alt="OpenClip instalada y activada en extensiones"
             loading="lazy"
           />
           <figcaption>
             <span class="step-num">4</span>
-            Debe aparecer <strong>OpenClip 0.1.0</strong> activada. El aviso de
+            Debe aparecer <strong>OpenClip</strong> activada. El aviso de
             “origen no verificado” es normal fuera de la tienda.
           </figcaption>
         </figure>
@@ -115,6 +121,11 @@ app.innerHTML = `
           </figcaption>
         </figure>
       </div>
+      <p class="section-lede" style="margin-top:1.5rem">
+        Cuando salga una versión nueva, OpenClip te avisa en el popup, en YouTube
+        y con una notificación del navegador. Descarga el zip nuevo y pulsa
+        <strong>Recargar</strong> en <code>chrome://extensions</code>.
+      </p>
     </section>
 
     <section id="como" class="section">
@@ -161,7 +172,11 @@ app.innerHTML = `
 
   <footer class="footer">
     <span>OpenClip · MIT</span>
-    <span>Código en el repositorio del proyecto · PRs bienvenidas</span>
+    <span>
+      Código en
+      <a href="https://github.com/Alunent/openclipyt">github.com/Alunent/openclipyt</a>
+      · PRs bienvenidas
+    </span>
   </footer>
 `;
 
@@ -178,7 +193,7 @@ for (const key of keys) {
     <h3>${item.label}</h3>
     <p class="net">${item.network}</p>
     <canvas class="qr" width="160" height="160" aria-label="QR de ${item.label}"></canvas>
-    <code class="addr" title="Placeholder">${item.address}</code>
+    <code class="addr" title="${item.network}">${item.address}</code>
     <button type="button" class="btn ghost copy-btn" data-addr="${item.address}">
       Copiar dirección
     </button>

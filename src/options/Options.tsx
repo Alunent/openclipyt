@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { loadSettings, saveSettings } from "../lib/settings";
 import { DEFAULT_SETTINGS, type StoredSettings } from "../lib/types";
 import type { UpdateInfo } from "../lib/updates";
-import { getStoredUpdate } from "../lib/updates";
+import { getStoredUpdate, latestReleasePageUrl } from "../lib/updates";
 import { UPDATE_REPO } from "../lib/update-config";
 
 export function Options() {
@@ -14,6 +14,10 @@ export function Options() {
   useEffect(() => {
     void loadSettings().then(setSettings);
     void getStoredUpdate().then(setUpdateInfo);
+    void chrome.runtime
+      .sendMessage({ type: "OPENCLIP_CHECK_UPDATE" })
+      .then((info: UpdateInfo) => setUpdateInfo(info))
+      .catch(() => undefined);
   }, []);
 
   const checkUpdate = async () => {
@@ -39,6 +43,8 @@ export function Options() {
     setSaved(true);
   };
 
+  const downloadUrl = updateInfo?.zipUrl || latestReleasePageUrl();
+
   return (
     <div className="page">
       <header className="hero">
@@ -49,7 +55,7 @@ export function Options() {
         </p>
       </header>
 
-      <section className="panel">
+      <section className={`panel${updateInfo?.available ? " panel-alert" : ""}`}>
         <h2>Actualizaciones</h2>
         <p className="muted">
           Versión instalada: <strong>v{chrome.runtime.getManifest().version}</strong>
@@ -60,19 +66,18 @@ export function Options() {
           </code>
         </p>
         {updateInfo?.available ? (
-          <p>
-            Hay una nueva versión <strong>v{updateInfo.latestVersion}</strong>. Descarga
-            el zip, descomprímelo y en <code>chrome://extensions</code> pulsa
-            recargar en OpenClip.
-            {updateInfo.zipUrl ? (
-              <>
-                {" "}
-                <a href={updateInfo.zipUrl} target="_blank" rel="noreferrer">
-                  Descargar update
-                </a>
-              </>
-            ) : null}
-          </p>
+          <div className="update-box" role="alert">
+            <p>
+              <strong>Nueva versión v{updateInfo.latestVersion}</strong> — tienes
+              v{updateInfo.currentVersion}. Descarga el zip, descomprímelo y en{" "}
+              <code>chrome://extensions</code> pulsa <em>Recargar</em> en OpenClip.
+            </p>
+            <p>
+              <a className="button-link" href={downloadUrl} target="_blank" rel="noreferrer">
+                Descargar e instalar update
+              </a>
+            </p>
+          </div>
         ) : (
           <p className="muted">
             {updateInfo?.error
@@ -125,11 +130,11 @@ export function Options() {
         <h2>Invítame un café</h2>
         <p className="muted">
           OpenClip es gratis y open source. Si te sirve, puedes apoyar con cripto
-          o un link de café. Dejamos más métodos para cuando el producto esté
-          probado.
+          o un link de café. BTC/SOL listados aquí son tokens BEP-20 en BSC (no
+          Bitcoin/Solana nativos). Ethereum / USDC van por la red Ethereum.
         </p>
         <div className="field">
-          <label htmlFor="btc">BTC (BEP-20 · BSC)</label>
+          <label htmlFor="btc">BTC token en BSC (BEP-20)</label>
           <input
             id="btc"
             type="text"
@@ -149,7 +154,7 @@ export function Options() {
           />
         </div>
         <div className="field">
-          <label htmlFor="sol">SOL (BEP-20 · BSC)</label>
+          <label htmlFor="sol">SOL token en BSC (BEP-20)</label>
           <input
             id="sol"
             type="text"
@@ -159,7 +164,7 @@ export function Options() {
           />
         </div>
         <div className="field">
-          <label htmlFor="usdt">USDT (BEP-20 · BSC)</label>
+          <label htmlFor="usdt">USDT en BSC (BEP-20)</label>
           <input
             id="usdt"
             type="text"

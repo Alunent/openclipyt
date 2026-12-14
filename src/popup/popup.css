@@ -98,6 +98,11 @@ a.button.primary {
   line-height: 1.4;
 }
 
+.update-urgent {
+  order: -1;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.35);
+}
+
 .update p {
   margin: 6px 0;
   color: var(--muted);
@@ -106,4 +111,14 @@ a.button.primary {
 .update a {
   color: #fecaca;
   font-weight: 600;
+}
+
+.update-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.update code {
+  font-size: 11px;
 }

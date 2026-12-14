@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { UpdateInfo } from "../lib/updates";
-import { getStoredUpdate } from "../lib/updates";
+import { getStoredUpdate, latestReleasePageUrl } from "../lib/updates";
 
 export function Popup() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
@@ -27,8 +27,26 @@ export function Popup() {
     window.close();
   };
 
+  const downloadUrl = update?.zipUrl || latestReleasePageUrl();
+
   return (
     <div className="wrap">
+      {update?.available ? (
+        <div className="update update-urgent" role="alert">
+          <strong>Actualización requerida · v{update.latestVersion}</strong>
+          <p>
+            Tienes v{update.currentVersion}. Descarga el zip nuevo, descomprímelo
+            y en <code>chrome://extensions</code> pulsa <em>Recargar</em> en
+            OpenClip.
+          </p>
+          <div className="update-actions">
+            <a className="button primary" href={downloadUrl} target="_blank" rel="noreferrer">
+              Descargar e instalar
+            </a>
+          </div>
+        </div>
+      ) : null}
+
       <div className="brand">
         <img src="/icons/icon-48.png" alt="" />
         <div>
@@ -36,21 +54,6 @@ export function Popup() {
           <p>Clips de YouTube Live al estilo Twitch</p>
         </div>
       </div>
-
-      {update?.available ? (
-        <div className="update">
-          <strong>Nueva versión {update.latestVersion}</strong>
-          <p>
-            Tienes {update.currentVersion}. Descarga el zip, descomprímelo y
-            pulsa recargar en chrome://extensions.
-          </p>
-          {update.zipUrl ? (
-            <a href={update.zipUrl} target="_blank" rel="noreferrer">
-              Descargar update
-            </a>
-          ) : null}
-        </div>
-      ) : null}
 
       <div className="card">
         Abre un live en YouTube, espera a que el buffer se caliente y pulsa{" "}

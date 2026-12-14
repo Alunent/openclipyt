@@ -7,8 +7,9 @@
   --accent-2: #ffba08;
   --line: rgba(243, 235, 227, 0.12);
   --warn: #ffba08;
-  --font-display: "Bricolage Grotesque", Georgia, serif;
-  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  /* Self-contained stacks (no third-party font CDN). */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Segoe UI", "Helvetica Neue", Helvetica, sans-serif;
   color-scheme: dark;
 }
 

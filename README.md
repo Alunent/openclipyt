@@ -13,7 +13,9 @@ Local-first, sin paywall. Nombre de trabajo (puede renombrarse antes del store).
 ## Instalar (usuarios)
 
 Guía paso a paso (para compartir): [`docs/GUIA-INSTALACION.md`](docs/GUIA-INSTALACION.md).  
-Zip listo: `site/public/openclip-extension.zip` (también en la landing).
+Zip de release: [GitHub Releases](https://github.com/Alunent/openclipyt/releases/latest) (`openclip-extension.zip`).
+
+Cuando hay una versión nueva, la extensión te avisa (badge, popup, banner en YouTube y notificación). Cómo publicar updates: [`docs/UPDATES.md`](docs/UPDATES.md).
 
 ## Instalar (desarrollo)
 

@@ -200,6 +200,61 @@
   color: #fff;
 }
 
+.openclip-update-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483646;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  max-width: min(720px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #1a1010;
+  color: #fff;
+  border: 1px solid rgba(220, 38, 38, 0.55);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.openclip-update-banner strong {
+  color: #fecaca;
+}
+
+.openclip-update-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.openclip-update-cta {
+  all: unset;
+  cursor: pointer;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+
+.openclip-update-dismiss {
+  all: unset;
+  cursor: pointer;
+  color: #d4d4d8;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+.openclip-update-dismiss:hover {
+  color: #fff;
+}
+
 @media (max-width: 720px) {
   .openclip-overlay {
     right: 12px;

@@ -12,6 +12,8 @@ import {
   getVideoTitle,
   isLikelyLivePage,
 } from "../lib/youtube";
+import type { UpdateInfo } from "../lib/updates";
+import { latestReleasePageUrl } from "../lib/updates";
 import { ClipEditor } from "./ClipEditor";
 
 function ClipIcon() {
@@ -30,6 +32,8 @@ export function App() {
   const [draft, setDraft] = useState<ClipDraft | null>(null);
   const [mutedByUs, setMutedByUs] = useState(false);
   const [buttonHost, setButtonHost] = useState<HTMLDivElement | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
 
   const bufferRef = useRef<RollingBuffer | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -130,6 +134,31 @@ export function App() {
 
   useEffect(() => {
     void loadSettings().then(setSettings);
+  }, []);
+
+  useEffect(() => {
+    const apply = (info: UpdateInfo | null) => {
+      if (info?.available) setUpdateInfo(info);
+      else setUpdateInfo(null);
+    };
+    void chrome.runtime
+      .sendMessage({ type: "OPENCLIP_GET_UPDATE" })
+      .then((info: UpdateInfo | null) => apply(info))
+      .catch(() => undefined);
+    void chrome.runtime
+      .sendMessage({ type: "OPENCLIP_CHECK_UPDATE" })
+      .then((info: UpdateInfo) => apply(info))
+      .catch(() => undefined);
+
+    const onStorage = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      area: string,
+    ) => {
+      if (area !== "local" || !changes.openclipUpdate) return;
+      apply((changes.openclipUpdate.newValue as UpdateInfo | undefined) ?? null);
+    };
+    chrome.storage.onChanged.addListener(onStorage);
+    return () => chrome.storage.onChanged.removeListener(onStorage);
   }, []);
 
   useEffect(() => {
@@ -247,6 +276,35 @@ export function App() {
           )
         : null}
       {toast ? <div className="openclip-toast">{toast}</div> : null}
+      {updateInfo?.available && !updateDismissed ? (
+        <div className="openclip-update-banner" role="alert">
+          <div>
+            <strong>OpenClip v{updateInfo.latestVersion} disponible</strong>
+            <span>
+              {" "}
+              · Tienes v{updateInfo.currentVersion}. Actualiza para seguir
+              recibiendo mejoras.
+            </span>
+          </div>
+          <div className="openclip-update-actions">
+            <a
+              className="openclip-update-cta"
+              href={updateInfo.zipUrl || latestReleasePageUrl()}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Descargar update
+            </a>
+            <button
+              type="button"
+              className="openclip-update-dismiss"
+              onClick={() => setUpdateDismissed(true)}
+            >
+              Más tarde
+            </button>
+          </div>
+        </div>
+      ) : null}
       {draft && settings ? (
         <ClipEditor
           draft={draft}
