@@ -1,14 +1,32 @@
 import { useEffect, useState } from "react";
 import { loadSettings, saveSettings } from "../lib/settings";
 import { DEFAULT_SETTINGS, type StoredSettings } from "../lib/types";
+import type { UpdateInfo } from "../lib/updates";
+import { getStoredUpdate } from "../lib/updates";
+import { UPDATE_REPO } from "../lib/update-config";
 
 export function Options() {
   const [settings, setSettings] = useState<StoredSettings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
+    void getStoredUpdate().then(setUpdateInfo);
   }, []);
+
+  const checkUpdate = async () => {
+    setChecking(true);
+    try {
+      const info = (await chrome.runtime.sendMessage({
+        type: "OPENCLIP_CHECK_UPDATE",
+      })) as UpdateInfo;
+      setUpdateInfo(info);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const update = <K extends keyof StoredSettings>(key: K, value: StoredSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -30,6 +48,44 @@ export function Options() {
           Ajusta el buffer, el clip por defecto y tus opciones de donación.
         </p>
       </header>
+
+      <section className="panel">
+        <h2>Actualizaciones</h2>
+        <p className="muted">
+          Versión instalada: <strong>v{chrome.runtime.getManifest().version}</strong>
+          {" · "}
+          Feed:{" "}
+          <code>
+            github.com/{UPDATE_REPO.owner}/{UPDATE_REPO.repo}/releases
+          </code>
+        </p>
+        {updateInfo?.available ? (
+          <p>
+            Hay una nueva versión <strong>v{updateInfo.latestVersion}</strong>. Descarga
+            el zip, descomprímelo y en <code>chrome://extensions</code> pulsa
+            recargar en OpenClip.
+            {updateInfo.zipUrl ? (
+              <>
+                {" "}
+                <a href={updateInfo.zipUrl} target="_blank" rel="noreferrer">
+                  Descargar update
+                </a>
+              </>
+            ) : null}
+          </p>
+        ) : (
+          <p className="muted">
+            {updateInfo?.error
+              ? updateInfo.error
+              : updateInfo?.latestVersion
+                ? `Estás al día (última en GitHub: v${updateInfo.latestVersion}).`
+                : "Aún no hay releases publicadas, o no se pudo consultar GitHub."}
+          </p>
+        )}
+        <button type="button" onClick={() => void checkUpdate()} disabled={checking}>
+          {checking ? "Comprobando…" : "Buscar actualización"}
+        </button>
+      </section>
 
       <section className="panel">
         <h2>Clip</h2>

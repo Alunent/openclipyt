@@ -51,6 +51,12 @@ Al **descargar**, el video lleva un **watermark** con el nombre del canal / fuen
 
 En `chrome://extensions` → OpenClip → **Details** → **Extension options** puedes cambiar duración por defecto, buffer y datos de “Invítame un café”.
 
+## Actualizaciones
+
+Desde la v0.2.0, OpenClip **busca nuevas versiones** en GitHub Releases. Si hay update, el popup y Opciones te avisan con un link al zip. Sigue siendo instalación unpacked: descarga → descomprime → **recargar** la extensión.
+
+Más detalle: [`docs/UPDATES.md`](UPDATES.md).
+
 ## Problemas frecuentes
 
 | Problema | Qué hacer |

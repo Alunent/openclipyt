@@ -88,3 +88,22 @@ a.button.primary {
   color: var(--muted);
   margin: 0;
 }
+
+.update {
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.update p {
+  margin: 6px 0;
+  color: var(--muted);
+}
+
+.update a {
+  color: #fecaca;
+  font-weight: 600;
+}
