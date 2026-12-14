@@ -9,6 +9,8 @@ export type ClipDraft = {
   videoId: string | null;
   titleHint: string;
   watchUrl: string | null;
+  channelName: string;
+  channelUrl: string | null;
 };
 
 export type StoredSettings = {

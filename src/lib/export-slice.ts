@@ -1,11 +1,18 @@
+export type ExportWatermark = {
+  channelName: string;
+  sourceUrl?: string | null;
+};
+
 /**
  * Re-encode a time range from a recorded blob by playing it into a canvas /
  * MediaRecorder. Real-time (~duration of the slice), no ffmpeg required.
+ * Optional watermark burns channel / source attribution into every frame.
  */
 export async function exportSlice(
   sourceUrl: string,
   startSec: number,
   endSec: number,
+  watermark?: ExportWatermark | null,
 ): Promise<Blob> {
   const duration = Math.max(0.5, endSec - startSec);
   const video = document.createElement("video");
@@ -65,10 +72,12 @@ export async function exportSlice(
   const draw = () => {
     if (video.paused || video.ended) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if (watermark?.channelName) {
+      drawAttributionWatermark(ctx, canvas.width, canvas.height, watermark);
+    }
     requestAnimationFrame(draw);
   };
   draw();
-
   await new Promise<void>((resolve) => {
     const tick = () => {
       if (video.currentTime >= startSec + duration || video.ended) {
@@ -90,6 +99,55 @@ export async function exportSlice(
     throw new Error("No se pudo exportar el recorte");
   }
   return new Blob(chunks, { type: mime.split(";")[0] });
+}
+
+function drawAttributionWatermark(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  watermark: ExportWatermark,
+): void {
+  const pad = Math.max(10, Math.round(height * 0.025));
+  const titleSize = Math.max(14, Math.round(height * 0.032));
+  const subSize = Math.max(11, Math.round(titleSize * 0.72));
+  const barH = titleSize + subSize + pad * 2.2;
+  const y0 = height - barH;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+  ctx.fillRect(0, y0, width, barH);
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+  ctx.font = `600 ${titleSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+  ctx.textBaseline = "top";
+  const line1 = `Fuente: ${watermark.channelName}`;
+  ctx.fillText(truncateToWidth(ctx, line1, width - pad * 2), pad, y0 + pad * 0.7);
+
+  const raw =
+    watermark.sourceUrl?.replace(/^https?:\/\//, "") ||
+    "youtube.com · clip con atribución";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+  ctx.font = `400 ${subSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+  ctx.fillText(
+    truncateToWidth(ctx, raw, width - pad * 2),
+    pad,
+    y0 + pad * 0.7 + titleSize + pad * 0.25,
+  );
+  ctx.restore();
+}
+
+function truncateToWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  const ellipsis = "…";
+  let out = text;
+  while (out.length > 4 && ctx.measureText(out + ellipsis).width > maxWidth) {
+    out = out.slice(0, -1);
+  }
+  return out + ellipsis;
 }
 
 function pickMime(): string {

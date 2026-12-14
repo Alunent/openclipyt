@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { exportSlice } from "../lib/export-slice";
 import type { ClipDraft } from "../lib/types";
+import { buildShareAttributionText } from "../lib/youtube";
 
 type Props = {
   draft: ClipDraft;
@@ -33,10 +34,10 @@ export function ClipEditor({
 
   const selection = Math.max(0.5, endSec - startSec);
 
-  const shareUrl = useMemo(() => {
-    if (draft.watchUrl) return draft.watchUrl;
-    return draft.objectUrl;
-  }, [draft]);
+  const watermark = {
+    channelName: draft.channelName,
+    sourceUrl: draft.channelUrl || draft.watchUrl,
+  };
 
   useEffect(() => {
     const onMove = (ev: MouseEvent) => {
@@ -88,20 +89,25 @@ export function ClipEditor({
 
   const download = async () => {
     setBusy(true);
-    setStatus("Exportando recorte…");
+    setStatus("Exportando con atribución del canal…");
     try {
-      const sliced =
-        Math.abs(selection - mediaDuration) < 0.35 && startSec < 0.2
-          ? draft.blob
-          : await exportSlice(draft.objectUrl, startSec, endSec);
+      // Always re-encode so the channel watermark is burned into the file.
+      const sliced = await exportSlice(
+        draft.objectUrl,
+        startSec,
+        endSec,
+        watermark,
+      );
       const url = URL.createObjectURL(sliced);
       const a = document.createElement("a");
       a.href = url;
-      const safe = title.replace(/[^\w\-]+/g, "_").slice(0, 48) || "openclip";
-      a.download = `${safe}.webm`;
+      const channelSafe =
+        draft.channelName.replace(/[^\w\-]+/g, "_").slice(0, 24) || "canal";
+      const titleSafe = title.replace(/[^\w\-]+/g, "_").slice(0, 40) || "openclip";
+      a.download = `${channelSafe}_${titleSafe}.webm`;
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Descarga iniciada");
+      setStatus(`Descarga iniciada · watermark: ${draft.channelName}`);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Error al exportar");
     } finally {
@@ -111,11 +117,17 @@ export function ClipEditor({
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      const text = buildShareAttributionText({
+        title,
+        channelName: draft.channelName,
+        channelUrl: draft.channelUrl,
+        watchUrl: draft.watchUrl,
+      });
+      await navigator.clipboard.writeText(text);
       setStatus(
         draft.watchUrl
-          ? "Link de YouTube (timestamp) copiado"
-          : "Link local del clip copiado (válido en esta sesión)",
+          ? `Link + canal copiados (${draft.channelName})`
+          : `Atribución del canal copiada (${draft.channelName})`,
       );
     } catch {
       setStatus("No se pudo copiar el link");
@@ -126,7 +138,12 @@ export function ClipEditor({
     setBusy(true);
     setStatus("Aplicando recorte…");
     try {
-      const sliced = await exportSlice(draft.objectUrl, startSec, endSec);
+      const sliced = await exportSlice(
+        draft.objectUrl,
+        startSec,
+        endSec,
+        watermark,
+      );
       const objectUrl = URL.createObjectURL(sliced);
       onReplaceDraft({
         ...draft,
@@ -137,7 +154,7 @@ export function ClipEditor({
       });
       setStartSec(0);
       setEndSec(selection);
-      setStatus("Recorte aplicado");
+      setStatus("Recorte aplicado (con watermark del canal)");
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Error al recortar");
     } finally {
@@ -204,6 +221,19 @@ export function ClipEditor({
           />
         </div>
 
+        <p className="openclip-note">
+          Canal fuente: <strong>{draft.channelName}</strong>
+          {draft.channelUrl ? (
+            <>
+              {" "}
+              ·{" "}
+              <a href={draft.channelUrl} target="_blank" rel="noreferrer">
+                ver canal
+              </a>
+            </>
+          ) : null}
+        </p>
+
         <div className="openclip-field">
           <div className="openclip-range-row">
             <label htmlFor="openclip-start">Inicio</label>
@@ -261,9 +291,9 @@ export function ClipEditor({
 
         {status ? <p className="openclip-note">{status}</p> : null}
         <p className="openclip-note">
-          Respeta los derechos del creador al compartir. El link de YouTube
-          apunta al momento del live/VOD cuando está disponible; el archivo
-          .webm es local.
+          Al copiar el link se incluye el canal. Al descargar, el video lleva
+          watermark con la fuente. Así queda claro que el contenido es del
+          creador de YouTube, no de quien clippea.
         </p>
       </div>
     </div>

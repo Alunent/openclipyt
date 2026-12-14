@@ -8,6 +8,7 @@ import {
   findControlsRow,
   findPlayerVideo,
   getVideoId,
+  getChannelInfo,
   getVideoTitle,
   isLikelyLivePage,
 } from "../lib/youtube";
@@ -98,6 +99,7 @@ export function App() {
         const current = video?.currentTime ?? 0;
         const startApprox = Math.max(0, current - result.durationSec);
         const videoId = getVideoId();
+        const channel = getChannelInfo();
 
         const next: ClipDraft = {
           id: crypto.randomUUID(),
@@ -108,6 +110,8 @@ export function App() {
           videoId,
           titleHint: getVideoTitle(),
           watchUrl: buildWatchTimestampUrl(videoId, startApprox),
+          channelName: channel.name,
+          channelUrl: channel.url,
         };
         setDraft(next);
 

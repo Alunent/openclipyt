@@ -46,6 +46,47 @@ export function getVideoTitle(): string {
   return title || "OpenClip";
 }
 
+export type ChannelInfo = {
+  name: string;
+  url: string | null;
+};
+
+/** Best-effort channel name + URL from the YouTube watch/live DOM. */
+export function getChannelInfo(): ChannelInfo {
+  const link =
+    document.querySelector<HTMLAnchorElement>(
+      [
+        "ytd-video-owner-renderer a.yt-simple-endpoint[href*='/@']",
+        "ytd-video-owner-renderer #channel-name a",
+        "ytd-video-owner-renderer ytd-channel-name a",
+        "#owner #channel-name a",
+        "#channel-name a",
+        "#owner-name a",
+        "ytd-channel-name a",
+      ].join(", "),
+    ) || null;
+
+  const name =
+    link?.textContent?.trim() ||
+    document
+      .querySelector(
+        "ytd-video-owner-renderer #channel-name, #channel-name, #owner-name",
+      )
+      ?.textContent?.trim() ||
+    "Canal de YouTube";
+
+  let url: string | null = null;
+  if (link?.getAttribute("href")) {
+    try {
+      url = new URL(link.getAttribute("href") || "", location.origin).href;
+    } catch {
+      url = link.href || null;
+    }
+  }
+
+  return { name, url };
+}
+
 export function buildWatchTimestampUrl(
   videoId: string | null,
   offsetSec: number,
@@ -53,6 +94,28 @@ export function buildWatchTimestampUrl(
   if (!videoId) return null;
   const t = Math.max(0, Math.floor(offsetSec));
   return `https://www.youtube.com/watch?v=${videoId}&t=${t}s`;
+}
+
+/** Clipboard text: clip moment + explicit channel attribution. */
+export function buildShareAttributionText(input: {
+  title: string;
+  channelName: string;
+  channelUrl: string | null;
+  watchUrl: string | null;
+}): string {
+  const lines = [
+    "Clip vía OpenClip — atribución al creador de YouTube",
+    "",
+    `Título: ${input.title || "Clip"}`,
+    `Canal: ${input.channelName}`,
+  ];
+  if (input.channelUrl) lines.push(`Canal URL: ${input.channelUrl}`);
+  if (input.watchUrl) lines.push(`Momento: ${input.watchUrl}`);
+  lines.push(
+    "",
+    "Este fragmento pertenece al canal indicado. Quien lo comparte no reclama la autoría del contenido.",
+  );
+  return lines.join("\n");
 }
 
 export function findControlsRow(): HTMLElement | null {
