@@ -1,0 +1,27 @@
+{
+  "name": "openclip",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Twitch-like live clips for YouTube — open source Chromium extension",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --pretty false",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "2.3.0",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.6"
+  }
+}

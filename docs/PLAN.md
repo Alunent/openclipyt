@@ -182,7 +182,9 @@ Nada se sube sin clic explícito del usuario. Disclaimer de derechos del creador
 
 ## 11. Siguiente paso concreto
 
-Implementar **Fase 0 + Fase 1**: scaffold MV3, botón Clip en YouTube Live, buffer rodante y editor overlay con trim y descarga. Validar el gesto con usuarios reales antes de construir hosting de links.
+**Hecho (v0.1.0):** Fase 0 + base de Fase 1 en el repo — extensión MV3 buildable (`npm run build` → `dist/`), botón Clip, buffer canvas/`MediaRecorder`, editor overlay con trim/export, opciones + placeholders de donación.
+
+**Siguiente:** probar en un live real (Chrome/Brave unpacked), endurecer captura de audio en MSE, share hosting (Fase 3) y pulir UX según feedback.
 
 ## 12. Nombre
 

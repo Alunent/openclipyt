@@ -1,55 +1,56 @@
 # OpenClip
 
-Extensión open source para **Chrome, Brave y otros Chromium** que lleva el gesto de clips de Twitch a **YouTube Live**: un clic captura un segmento retrospectivo, lo recortas y lo compartes.
+Extensión **open source** para Chrome, Brave y otros Chromium: clips de **YouTube Live** al estilo Twitch.
 
-> Nombre de trabajo. Se puede renombrar antes del release.
+1. Abres un live en YouTube  
+2. El buffer retrospectivo se calienta (~90 s)  
+3. Pulsas **Clip** (o `Alt+X`)  
+4. Recortas el segmento en el editor overlay  
+5. Descargas el `.webm` o copias un link (timestamp de YouTube cuando aplica)
 
-## Qué problema resuelve
-
-En Twitch, al pulsar **Clip** (o `Alt+X`) ya tienes ~90 segundos alrededor del momento; recortas 5–60 s y obtienes un link. En YouTube Live el clipping nativo depende del DVR y a menudo no se siente igual de inmediato. OpenClip apunta a esa misma comodidad.
-
-## Estado del proyecto
-
-Hoy este repo contiene el **plan de producto e implementación**. El código de la extensión se construye a partir de las fases en [`docs/PLAN.md`](docs/PLAN.md).
-
-Plan interactivo: abre el canvas del agente o lee `docs/PLAN.md`.
-
-## Visión del MVP
-
-1. Botón **Clip** en el player de YouTube Live + atajo de teclado.
-2. Buffer rodante (~90 s) para no perder el momento que ya pasó.
-3. Editor overlay: recorta una porción (5–60 s), título, preview.
-4. Guardar / descargar el clip y obtener un **link para compartir**.
-5. Open source + opción de donación (“invítame un café”, cripto primero).
-
-## Stack previsto
-
-| Pieza | Elección |
-| --- | --- |
-| Extensión | Manifest V3, TypeScript, Vite + CRX |
-| UI del editor | React ligero + tokens CSS propios |
-| Share (fase posterior) | Servicio self-hostable + object storage |
-| Licencia | MIT o Apache-2.0 |
-
-## Cómo se usará (cuando exista el build)
+## Instalar (desarrollo)
 
 ```bash
-# (próximamente)
 npm install
 npm run build
-# Chrome/Brave → chrome://extensions → Modo desarrollador → Cargar descomprimida → dist/
 ```
 
-## Donaciones
+1. Abre `chrome://extensions` (o `brave://extensions`)
+2. Activa **Modo de desarrollador**
+3. **Cargar descomprimida** → carpeta `dist/`
 
-Sin paywall. Cuando el producto se pruebe, la página de opciones incluirá:
+Para hot reload durante el desarrollo:
 
-- Direcciones cripto (BTC / ETH o USDC / SOL) + QR
-- Más adelante: Ko-fi / Buy Me a Coffee u otras
+```bash
+npm run dev
+```
+
+Carga la extensión desde la carpeta que imprime Vite / `dist` según la versión del plugin CRX.
+
+## Uso
+
+- Entra a un live (o un video) en `youtube.com`
+- Espera a que el botón **Clip** deje de estar en estado “calentando”
+- `Alt+X` o el botón en los controles del player
+- En el editor: ajusta inicio/fin, **Preview**, **Descargar**, **Copiar link**
+
+## Opciones y donaciones
+
+En la página de opciones puedes configurar duración por defecto, tamaño del buffer y datos de “invítame un café” (BTC / ETH / SOL y URL de Ko-fi o Buy Me a Coffee). Sin paywall.
+
+## Stack
+
+- Manifest V3 + TypeScript + React + Vite + `@crxjs/vite-plugin`
+- Buffer rodante con canvas + `MediaRecorder`
+- Recorte por re-encode en el navegador (sin ffmpeg)
+
+## Plan
+
+Ver [`docs/PLAN.md`](docs/PLAN.md) para arquitectura, fases y riesgos.
 
 ## Licencia
 
-Se definirá al scaffold del código (preferencia: MIT).
+MIT — ver [`LICENSE`](LICENSE).
 
 ## Aviso
 
