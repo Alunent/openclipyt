@@ -42,7 +42,10 @@ Si Chrome avisa que la extensión “puede ser insegura” o “no se puede veri
 1. Abre un **directo** en YouTube.
 2. Espera unos segundos a que el buffer caliente.
 3. Usa el botón **Clip** en los controles del player, o el atajo **Alt+X**.
-4. Recorta el segmento, previsualiza y descarga el `.webm` (o copia el link de timestamp si aparece).
+4. Recorta el segmento, previsualiza y descarga el `.webm` (o copia el link).
+
+Al **copiar el link**, el portapapeles incluye el **canal de YouTube** y la URL del momento.  
+Al **descargar**, el video lleva un **watermark** con el nombre del canal / fuente, para que quede claro que el contenido es del creador (no de quien clippea).
 
 ## Ajustes (opcional)
 
