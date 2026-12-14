@@ -130,6 +130,12 @@ nav a:hover {
   animation: rise 1s ease both;
 }
 
+.hero-note {
+  margin-top: 0.85rem;
+  max-width: 40ch;
+  animation: rise 1.15s ease both;
+}
+
 .cta-row {
   display: flex;
   flex-wrap: wrap;

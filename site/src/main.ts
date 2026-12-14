@@ -10,10 +10,11 @@ app.innerHTML = `
   <header class="top">
     <a class="brand-mark" href="#top">OpenClip</a>
     <nav>
+      <a href="#instalar">Instalar</a>
       <a href="#como">Cómo funciona</a>
       <a href="#privacidad">Privacidad</a>
       <a href="#cafe">Invítame un café</a>
-      <a class="nav-cta" href="#cafe">Donar</a>
+      <a class="nav-cta" href="/openclip-extension.zip" download>Descargar</a>
     </nav>
   </header>
 
@@ -27,9 +28,15 @@ app.innerHTML = `
           trim y descarga. Sin paywall.
         </p>
         <div class="cta-row">
-          <a class="btn primary" href="#como">Ver el gesto</a>
-          <a class="btn ghost" href="#cafe">Invítame un café</a>
+          <a class="btn primary" href="/openclip-extension.zip" download>
+            Descargar extensión
+          </a>
+          <a class="btn ghost" href="#instalar">Cómo instalar</a>
         </div>
+        <p class="fine hero-note">
+          Aún no está en la Chrome Web Store. Instálala unpacked en Chrome o Brave
+          (pasos abajo).
+        </p>
       </div>
       <div class="hero-visual" aria-hidden="true">
         <div class="stage">
@@ -45,6 +52,32 @@ app.innerHTML = `
           <p class="stage-caption">~90 s de buffer · clip 5–60 s</p>
         </div>
       </div>
+    </section>
+
+    <section id="instalar" class="section">
+      <h2>Instalar en Chrome o Brave</h2>
+      <p class="section-lede">
+        OpenClip todavía no se publica en la tienda de extensiones. Se carga como
+        extensión local (unpacked), en 1 minuto.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Descarga</strong>
+          <a href="/openclip-extension.zip" download>openclip-extension.zip</a>
+          y descomprímelo (debe quedar un <code>manifest.json</code> a la vista).
+        </li>
+        <li>
+          Abre <code>chrome://extensions</code> o <code>brave://extensions</code>
+          y activa <strong>Modo de desarrollador</strong>.
+        </li>
+        <li>
+          Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta descomprimida.
+        </li>
+        <li>
+          Entra a un <strong>YouTube Live</strong>, espera a que caliente el buffer y usa
+          <strong>Clip</strong> o <kbd>Alt+X</kbd>.
+        </li>
+      </ol>
     </section>
 
     <section id="como" class="section">

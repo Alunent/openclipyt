@@ -10,6 +10,7 @@ site/node_modules
 .chrome
 .crx
 *.zip
+!site/public/openclip-extension.zip
 .env
 .env.*
 *.whl
