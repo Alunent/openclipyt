@@ -1,12 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { exportSlice } from "../lib/export-slice";
 import type { ClipDraft } from "../lib/types";
+import { EmptyState, ErrorState, LoadingState } from "./editor/EditorStates";
+import { Timeline } from "./editor/Timeline";
+import {
+  clampSelection,
+  createDefaultSelection,
+  formatTimecode,
+  selectionDuration,
+  type ClipSelection,
+} from "./editor/trim";
+import type {
+  ClipEditorViewStatus,
+  ClipExportPayload,
+  ClipSharePayload,
+} from "./editor/types";
+import { VideoPreview } from "./editor/VideoPreview";
+
+export type { ClipEditorViewStatus, ClipExportPayload, ClipSharePayload };
 
 type Props = {
   draft: ClipDraft;
   defaultClipSec: number;
   onClose: () => void;
   onReplaceDraft: (next: ClipDraft) => void;
+  /**
+   * Host-provided share action (copy link, upload, Web Share, …).
+   * Wired by the extension content layer when share backends are ready.
+   */
+  onShare?: (payload: ClipSharePayload) => void | Promise<void>;
+  /** Overlay view when capture is not ready. Defaults to `"ready"`. */
+  status?: ClipEditorViewStatus;
+  /** Shown when `status` is `"error"`. */
+  errorMessage?: string;
 };
 
 export function ClipEditor({
@@ -14,29 +40,48 @@ export function ClipEditor({
   defaultClipSec,
   onClose,
   onReplaceDraft,
+  onShare,
+  status = "ready",
+  errorMessage,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const dragOffset = useRef<{ x: number; y: number } | null>(null);
 
-  const mediaDuration = Math.max(5, draft.durationSec);
-  const initialLen = Math.min(defaultClipSec, mediaDuration);
+  const mediaDuration = Math.max(0, draft.durationSec);
 
   const [title, setTitle] = useState(draft.titleHint);
-  const [startSec, setStartSec] = useState(
-    Math.max(0, mediaDuration - initialLen),
+  const [selection, setSelection] = useState<ClipSelection>(() =>
+    createDefaultSelection(mediaDuration, defaultClipSec),
   );
-  const [endSec, setEndSec] = useState(mediaDuration);
+  const [playheadSec, setPlayheadSec] = useState(selection.startSec);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
-  const selection = Math.max(0.5, endSec - startSec);
+  const selectedLen = selectionDuration(selection);
 
-  const shareUrl = useMemo(() => {
-    if (draft.watchUrl) return draft.watchUrl;
-    return draft.objectUrl;
-  }, [draft]);
+  const payload = useMemo<ClipSharePayload>(
+    () => ({
+      blob: draft.blob,
+      objectUrl: draft.objectUrl,
+      startSec: selection.startSec,
+      endSec: selection.endSec,
+      durationSec: selectedLen,
+      title: title.trim() || draft.titleHint || "OpenClip",
+      watchUrl: draft.watchUrl,
+      draft,
+    }),
+    [draft, selection, selectedLen, title],
+  );
+
+  useEffect(() => {
+    setTitle(draft.titleHint);
+    const next = createDefaultSelection(draft.durationSec, defaultClipSec);
+    setSelection(next);
+    setPlayheadSec(next.startSec);
+    setNote(null);
+  }, [draft.id, draft.objectUrl, draft.durationSec, draft.titleHint, defaultClipSec]);
 
   useEffect(() => {
     const onMove = (ev: MouseEvent) => {
@@ -57,89 +102,105 @@ export function ClipEditor({
   }, []);
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const onMeta = () => {
-      // Prefer real media duration when available.
-      if (Number.isFinite(v.duration) && v.duration > 0) {
-        const d = v.duration;
-        setEndSec((end) => Math.min(end, d));
-        setStartSec((start) => Math.min(start, Math.max(0, d - initialLen)));
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        onClose();
       }
     };
-    v.addEventListener("loadedmetadata", onMeta);
-    return () => v.removeEventListener("loadedmetadata", onMeta);
-  }, [draft.objectUrl, initialLen]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
-  const previewSelection = () => {
+  useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = startSec;
-    void v.play();
-    const stopAt = endSec;
-    const onTime = () => {
-      if (v.currentTime >= stopAt) {
-        v.pause();
-        v.removeEventListener("timeupdate", onTime);
-      }
+    if (!v || status !== "ready") return;
+    const onMeta = () => {
+      if (!Number.isFinite(v.duration) || v.duration <= 0) return;
+      setSelection((prev) => clampSelection(prev, v.duration));
     };
+    const onTime = () => setPlayheadSec(v.currentTime);
+    v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("timeupdate", onTime);
-  };
+    return () => {
+      v.removeEventListener("loadedmetadata", onMeta);
+      v.removeEventListener("timeupdate", onTime);
+    };
+  }, [draft.objectUrl, status]);
 
   const download = async () => {
     setBusy(true);
-    setStatus("Exportando recorte…");
+    setNote("Exporting clip…");
     try {
-      const sliced =
-        Math.abs(selection - mediaDuration) < 0.35 && startSec < 0.2
-          ? draft.blob
-          : await exportSlice(draft.objectUrl, startSec, endSec);
+      const fullWindow =
+        Math.abs(selectedLen - mediaDuration) < 0.35 && selection.startSec < 0.2;
+      const sliced = fullWindow
+        ? draft.blob
+        : await exportSlice(
+            draft.objectUrl,
+            selection.startSec,
+            selection.endSec,
+          );
       const url = URL.createObjectURL(sliced);
       const a = document.createElement("a");
       a.href = url;
-      const safe = title.replace(/[^\w\-]+/g, "_").slice(0, 48) || "openclip";
+      const safe =
+        payload.title.replace(/[^\w\-]+/g, "_").slice(0, 48) || "openclip";
       a.download = `${safe}.webm`;
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Descarga iniciada");
+      setNote("Download started");
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Error al exportar");
+      setNote(err instanceof Error ? err.message : "Export failed");
     } finally {
       setBusy(false);
     }
   };
 
-  const copyLink = async () => {
+  const share = async () => {
+    setBusy(true);
+    setNote(null);
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      setStatus(
+      if (onShare) {
+        await onShare(payload);
+        setNote("Shared");
+        return;
+      }
+      // Fallback until the extension wires `onShare`.
+      const link = draft.watchUrl ?? draft.objectUrl;
+      await navigator.clipboard.writeText(link);
+      setNote(
         draft.watchUrl
-          ? "Link de YouTube (timestamp) copiado"
-          : "Link local del clip copiado (válido en esta sesión)",
+          ? "YouTube timestamp link copied"
+          : "Local clip link copied (this session only)",
       );
-    } catch {
-      setStatus("No se pudo copiar el link");
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : "Share failed");
+    } finally {
+      setBusy(false);
     }
   };
 
   const applyTrim = async () => {
     setBusy(true);
-    setStatus("Aplicando recorte…");
+    setNote("Applying trim…");
     try {
-      const sliced = await exportSlice(draft.objectUrl, startSec, endSec);
+      const sliced = await exportSlice(
+        draft.objectUrl,
+        selection.startSec,
+        selection.endSec,
+      );
       const objectUrl = URL.createObjectURL(sliced);
       onReplaceDraft({
         ...draft,
         blob: sliced,
         objectUrl,
-        durationSec: selection,
-        titleHint: title,
+        durationSec: selectedLen,
+        titleHint: payload.title,
       });
-      setStartSec(0);
-      setEndSec(selection);
-      setStatus("Recorte aplicado");
+      setNote("Trim applied");
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Error al recortar");
+      setNote(err instanceof Error ? err.message : "Trim failed");
     } finally {
       setBusy(false);
     }
@@ -151,11 +212,13 @@ export function ClipEditor({
       className="openclip-overlay"
       style={pos ? { left: pos.left, top: pos.top, right: "auto" } : undefined}
       role="dialog"
-      aria-label="Editor OpenClip"
+      aria-modal="true"
+      aria-label="OpenClip editor"
     >
       <div
         className="openclip-overlay-header"
         onMouseDown={(ev) => {
+          if ((ev.target as HTMLElement).closest("button")) return;
           const rect = panelRef.current?.getBoundingClientRect();
           if (!rect) return;
           dragOffset.current = {
@@ -168,8 +231,9 @@ export function ClipEditor({
           <strong>OpenClip</strong>
           <div>
             <span>
-              Segmento {mediaDuration.toFixed(0)}s · selección{" "}
-              {selection.toFixed(0)}s
+              {status === "ready"
+                ? `${formatTimecode(mediaDuration)} buffer · ${formatTimecode(selectedLen)} selected`
+                : "Clip creator"}
             </span>
           </div>
         </div>
@@ -177,94 +241,99 @@ export function ClipEditor({
           type="button"
           className="openclip-close"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label="Close editor"
         >
           ×
         </button>
       </div>
 
       <div className="openclip-overlay-body">
-        <div className="openclip-preview">
-          <video
-            ref={videoRef}
-            src={draft.objectUrl}
-            controls
-            playsInline
-          />
-        </div>
+        {status === "empty" ? <EmptyState /> : null}
+        {status === "loading" ? <LoadingState /> : null}
+        {status === "error" ? <ErrorState message={errorMessage} /> : null}
 
-        <div className="openclip-field">
-          <label htmlFor="openclip-title">Título</label>
-          <input
-            id="openclip-title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={100}
-          />
-        </div>
+        {status === "ready" ? (
+          <>
+            <VideoPreview
+              src={draft.objectUrl}
+              startSec={selection.startSec}
+              endSec={selection.endSec}
+              videoRef={videoRef}
+            />
 
-        <div className="openclip-field">
-          <div className="openclip-range-row">
-            <label htmlFor="openclip-start">Inicio</label>
-            <span>{startSec.toFixed(1)}s</span>
-          </div>
-          <input
-            id="openclip-start"
-            type="range"
-            min={0}
-            max={Math.max(0, endSec - 5)}
-            step={0.1}
-            value={startSec}
-            onChange={(e) => setStartSec(Number(e.target.value))}
-          />
-        </div>
+            <Timeline
+              bufferDurationSec={Math.max(mediaDuration, selectedLen)}
+              selection={selection}
+              onChange={(next) => {
+                setSelection(next);
+                const v = videoRef.current;
+                if (
+                  v &&
+                  (v.currentTime < next.startSec || v.currentTime > next.endSec)
+                ) {
+                  v.currentTime = next.startSec;
+                }
+              }}
+              playheadSec={playheadSec}
+            />
 
-        <div className="openclip-field">
-          <div className="openclip-range-row">
-            <label htmlFor="openclip-end">Fin</label>
-            <span>{endSec.toFixed(1)}s</span>
-          </div>
-          <input
-            id="openclip-end"
-            type="range"
-            min={Math.min(mediaDuration, startSec + 5)}
-            max={mediaDuration}
-            step={0.1}
-            value={endSec}
-            onChange={(e) => setEndSec(Number(e.target.value))}
-          />
-        </div>
+            <div className="openclip-field">
+              <label htmlFor="openclip-title">Title</label>
+              <input
+                id="openclip-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={100}
+                placeholder="Name this clip"
+                autoComplete="off"
+                disabled={busy}
+              />
+            </div>
 
-        <div className="openclip-actions">
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() => void download()}
-          >
-            Descargar
-          </button>
-          <button type="button" disabled={busy} onClick={() => void copyLink()}>
-            Copiar link
-          </button>
-          <button type="button" disabled={busy} onClick={previewSelection}>
-            Preview
-          </button>
-          <button type="button" disabled={busy} onClick={() => void applyTrim()}>
-            Aplicar recorte
-          </button>
-          <button type="button" disabled={busy} onClick={onClose}>
-            Cerrar
-          </button>
-        </div>
+            <div className="openclip-actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy || selectedLen <= 0}
+                onClick={() => void download()}
+              >
+                {busy ? "Working…" : "Download"}
+              </button>
+              <button
+                type="button"
+                disabled={busy || selectedLen <= 0}
+                onClick={() => void share()}
+              >
+                Share
+              </button>
+              <button
+                type="button"
+                disabled={busy || selectedLen <= 0}
+                onClick={() => void applyTrim()}
+              >
+                Apply trim
+              </button>
+              <button type="button" disabled={busy} onClick={onClose}>
+                Close
+              </button>
+            </div>
 
-        {status ? <p className="openclip-note">{status}</p> : null}
-        <p className="openclip-note">
-          Respeta los derechos del creador al compartir. El link de YouTube
-          apunta al momento del live/VOD cuando está disponible; el archivo
-          .webm es local.
-        </p>
+            {note ? (
+              <p
+                className="openclip-note openclip-note-live"
+                role="status"
+                aria-live="polite"
+              >
+                {note}
+              </p>
+            ) : null}
+            <p className="openclip-note">
+              Respect the creator’s rights when sharing. YouTube links jump to
+              the live/VOD moment when available; the .webm file stays local.
+            </p>
+          </>
+        ) : null}
       </div>
     </div>
   );
