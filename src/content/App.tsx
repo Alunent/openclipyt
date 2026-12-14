@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { exportSlice } from "../lib/export-slice";
 import { RollingBuffer } from "../lib/rolling-buffer";
 import { loadSettings } from "../lib/settings";
+import {
+  ShareApiError,
+  isShareReady,
+  uploadClipWithSettings,
+} from "../lib/share";
 import type { BufferStatus, ClipDraft, StoredSettings } from "../lib/types";
 import {
   buildWatchTimestampUrl,
+  describeCaptureBlocker,
   findControlsRow,
   findPlayerVideo,
   getVideoId,
@@ -12,6 +19,7 @@ import {
   isLikelyLivePage,
 } from "../lib/youtube";
 import { ClipEditor } from "./ClipEditor";
+import type { ClipSharePayload } from "./editor/types";
 
 function ClipIcon() {
   return (
@@ -46,6 +54,10 @@ export function App() {
     const video = findPlayerVideo();
     if (!video) {
       setBufferStatus("error");
+      showToast(
+        describeCaptureBlocker() ??
+          "No YouTube player video found on this tab",
+      );
       return null;
     }
     if (bufferRef.current && videoRef.current === video) {
@@ -216,6 +228,59 @@ export function App() {
     }
   };
 
+  /**
+   * Explicit Share gesture from ClipEditor → optional share server upload.
+   * Requires options opt-in + URL; otherwise copies the YouTube timestamp /
+   * local object URL (same fallback ClipEditor uses without `onShare`).
+   */
+  const handleShare = useCallback(
+    async (payload: ClipSharePayload) => {
+      const cfg = settings ?? (await loadSettings());
+
+      if (!isShareReady(cfg)) {
+        const link = payload.watchUrl ?? payload.objectUrl;
+        await navigator.clipboard.writeText(link);
+        showToast(
+          payload.watchUrl
+            ? "YouTube timestamp link copied (enable share server in Options to upload)"
+            : "Local clip link copied — enable share opt-in in Options to upload",
+        );
+        return;
+      }
+
+      showToast("Uploading clip…");
+      let file = payload.blob;
+      try {
+        // Prefer the trimmed selection, not the full lookback buffer.
+        file = await exportSlice(
+          payload.objectUrl,
+          payload.startSec,
+          payload.endSec,
+        );
+      } catch {
+        // Fall back to the draft blob if re-encode fails.
+        file = payload.blob;
+      }
+
+      try {
+        const result = await uploadClipWithSettings(cfg, file, {
+          title: payload.title,
+        });
+        await navigator.clipboard.writeText(result.url);
+        showToast("Share link copied");
+      } catch (err) {
+        if (err instanceof ShareApiError) {
+          showToast(err.message);
+          throw err;
+        }
+        const message = err instanceof Error ? err.message : "Share failed";
+        showToast(message);
+        throw err;
+      }
+    },
+    [settings, showToast],
+  );
+
   const btnState =
     bufferStatus === "ready"
       ? "ready"
@@ -248,6 +313,7 @@ export function App() {
           draft={draft}
           defaultClipSec={settings.defaultClipSec}
           onClose={closeEditor}
+          onShare={handleShare}
           onReplaceDraft={(next) => {
             if (draftUrlRef.current && draftUrlRef.current !== next.objectUrl) {
               URL.revokeObjectURL(draftUrlRef.current);
