@@ -1,6 +1,6 @@
 /**
  * Direcciones de donación públicas (mantenidas por el proyecto).
- * BTC y SOL aquí son tokens BEP-20 en BNB Smart Chain; USDC en Ethereum.
+ * BTC, SOL y USDT: BEP-20 en BNB Smart Chain. USDC: Ethereum ERC-20.
  */
 export const DONATIONS = {
   btc: {
@@ -16,6 +16,11 @@ export const DONATIONS = {
   sol: {
     label: "SOL (BEP-20)",
     network: "BNB Smart Chain · SOL BEP-20",
+    address: "0x826d1973683330555b4d0300b78f4fab656f120e",
+  },
+  usdt: {
+    label: "USDT (BEP-20)",
+    network: "BNB Smart Chain · Tether USDT BEP-20",
     address: "0x826d1973683330555b4d0300b78f4fab656f120e",
   },
 } as const;

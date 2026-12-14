@@ -76,8 +76,8 @@ app.innerHTML = `
       <h2>Invítame un café</h2>
       <p class="section-lede">
         OpenClip es gratis y open source. Si te sirve, puedes apoyar con cripto.
-        Usa la red indicada en cada tarjeta (BEP-20 en BSC o Ethereum) para no
-        perder fondos.
+        Usa la red indicada en cada tarjeta (BEP-20 en BSC o Ethereum / USDC)
+        para no perder fondos. Incluye USDT BEP-20.
       </p>
       <p class="badge-warn" role="status">
         Misma dirección 0x · elige bien la red (BSC o Ethereum)

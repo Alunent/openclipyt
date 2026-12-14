@@ -18,6 +18,7 @@ export type StoredSettings = {
   cryptoBtc: string;
   cryptoEth: string;
   cryptoSol: string;
+  cryptoUsdt: string;
   buyMeCoffeeUrl: string;
 };
 
@@ -25,10 +26,11 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   defaultClipSec: 30,
   bufferSec: 90,
   muteLiveWhileEditing: true,
-  // Misma 0x: BTC/SOL como BEP-20 (BSC); USDC/ETH en Ethereum.
+  // Misma 0x: BTC/SOL/USDT BEP-20 (BSC); USDC/ETH en Ethereum.
   cryptoBtc: "0x826d1973683330555b4d0300b78f4fab656f120e",
   cryptoEth: "0x826d1973683330555b4d0300b78f4fab656f120e",
   cryptoSol: "0x826d1973683330555b4d0300b78f4fab656f120e",
+  cryptoUsdt: "0x826d1973683330555b4d0300b78f4fab656f120e",
   buyMeCoffeeUrl: "",
 };
 

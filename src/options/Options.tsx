@@ -103,6 +103,16 @@ export function Options() {
           />
         </div>
         <div className="field">
+          <label htmlFor="usdt">USDT (BEP-20 · BSC)</label>
+          <input
+            id="usdt"
+            type="text"
+            placeholder="0x…"
+            value={settings.cryptoUsdt}
+            onChange={(e) => update("cryptoUsdt", e.target.value)}
+          />
+        </div>
+        <div className="field">
           <label htmlFor="bmc">Buy Me a Coffee / Ko-fi (URL)</label>
           <input
             id="bmc"
