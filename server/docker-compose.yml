@@ -1,0 +1,65 @@
+# Self-host OpenClip share server
+# Usage:
+#   cd server && docker compose up -d
+# With MinIO (S3-compatible):
+#   cd server && docker compose --profile s3 up -d
+
+services:
+  openclip-share:
+    build: .
+    container_name: openclip-share
+    ports:
+      - "${PORT:-3847}:3847"
+    environment:
+      PORT: "3847"
+      HOST: "0.0.0.0"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://127.0.0.1:3847}"
+      STORAGE_BACKEND: "${STORAGE_BACKEND:-local}"
+      LOCAL_STORAGE_PATH: /data/clips
+      METADATA_PATH: /data/metadata
+      MAX_UPLOAD_BYTES: "${MAX_UPLOAD_BYTES:-52428800}"
+      CLIP_TTL_SECONDS: "${CLIP_TTL_SECONDS:-604800}"
+      RATE_LIMIT_WINDOW_MS: "${RATE_LIMIT_WINDOW_MS:-60000}"
+      RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-20}"
+      ALLOWED_MIME_TYPES: "${ALLOWED_MIME_TYPES:-video/webm,video/mp4,video/quicktime}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-}"
+      S3_REGION: "${S3_REGION:-auto}"
+      S3_BUCKET: "${S3_BUCKET:-}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
+      S3_FORCE_PATH_STYLE: "${S3_FORCE_PATH_STYLE:-true}"
+    volumes:
+      - openclip-data:/data
+    restart: unless-stopped
+
+  # Optional MinIO for S3/R2-compatible object storage locally
+  minio:
+    image: minio/minio:latest
+    profiles: ["s3"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-minioadmin}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-minioadmin}"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:latest
+    profiles: ["s3"]
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin};
+      mc mb -p local/$${S3_BUCKET:-openclip} || true;
+      exit 0;
+      "
+
+volumes:
+  openclip-data:
+  minio-data:
