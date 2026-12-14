@@ -1,0 +1,45 @@
+name: Petición de feature
+description: Propuesta de mejora o nueva capacidad
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué quieres lograr que hoy no es cómodo o no existe?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Cómo imaginas la solución. No hace falta diseño final.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área principal
+      options:
+        - extensión (captura / live)
+        - editor (trim / preview)
+        - opciones / donaciones
+        - server (share)
+        - site (landing)
+        - docs / OSS
+        - otra
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Encaje con el plan
+      options:
+        - label: He leído docs/PLAN.md y esto no pide auto-clip IA / apps móviles / cuentas obligatorias (fuera de alcance del primer slice)
+          required: false
+  - type: textarea
+    id: extras
+    attributes:
+      label: Contexto adicional
+      description: Links, mockups, alternativas consideradas.

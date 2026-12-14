@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-ssr
+site/dist
+site/node_modules
 *.local
 .DS_Store
 .vite

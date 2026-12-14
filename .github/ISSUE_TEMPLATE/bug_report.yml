@@ -1,0 +1,61 @@
+name: Reporte de bug
+description: Algo no funciona como debería
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar. Cuanta más información, más rápido podemos reproducirlo.
+  - type: textarea
+    id: description
+    attributes:
+      label: Qué pasó
+      description: Describe el comportamiento incorrecto.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Abrir un live en YouTube…
+        2. Pulsar Clip…
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afectada
+      options:
+        - extensión (captura / buffer / botón)
+        - editor overlay
+        - opciones / donaciones
+        - server (share)
+        - site (landing)
+        - CI / docs
+        - no estoy seguro
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador y versión
+      placeholder: Chrome 131 / Brave 1.73…
+  - type: input
+    id: os
+    attributes:
+      label: Sistema operativo
+      placeholder: Windows 11 / macOS 15 / Ubuntu 24.04…
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o capturas
+      description: Consola de la extensión, errores de build, etc. (sin secretos).
