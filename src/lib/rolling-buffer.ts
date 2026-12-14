@@ -1,3 +1,11 @@
+import {
+  coveredSeconds,
+  selectBestCompleteSlice,
+  trimCompleteSegments,
+  type CompleteSlice,
+} from "./buffer-math";
+import { pickRecorderMimeType } from "./export-math";
+
 export type RollingBufferOptions = {
   /** Total lookback window in seconds (Twitch-like ~90). */
   windowSec?: number;
@@ -12,10 +20,16 @@ export type CaptureResult = {
   mimeType: string;
 };
 
+export type CaptureFallback = "none" | "video-only" | "tab-capture-hint";
+
 /**
  * Keeps a rolling lookback by restarting MediaRecorder on a cadence shorter
  * than the window and retaining the latest complete recordings plus the
  * in-progress one. Each retained blob is a valid standalone WebM.
+ *
+ * Preferred path: canvas frames from the `<video>` + optional audio via
+ * `captureStream` / AudioContext. If canvas capture is blocked, surfaces a
+ * clear error and a tab-capture hint for a future offscreen fallback.
  */
 export class RollingBuffer {
   private video: HTMLVideoElement;
@@ -24,13 +38,14 @@ export class RollingBuffer {
   private stream: MediaStream | null = null;
   private recorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
-  private complete: { blob: Blob; durationSec: number; at: number }[] = [];
+  private complete: CompleteSlice[] = [];
   private raf = 0;
   private rotateTimer: number | null = null;
   private started = false;
   private lastError: string | null = null;
   private audioCtx: AudioContext | null = null;
   private segmentStartedAt = 0;
+  private fallback: CaptureFallback = "none";
   private readonly windowSec: number;
   private readonly height: number;
   private readonly videoBitsPerSecond: number;
@@ -46,7 +61,7 @@ export class RollingBuffer {
     this.sliceSec = this.windowSec;
     this.canvas = document.createElement("canvas");
     const ctx = this.canvas.getContext("2d", { alpha: false });
-    if (!ctx) throw new Error("No se pudo crear el contexto 2D del canvas");
+    if (!ctx) throw new Error("Could not create canvas 2D context");
     this.ctx = ctx;
   }
 
@@ -61,29 +76,56 @@ export class RollingBuffer {
     return this.lastError;
   }
 
+  get captureFallback(): CaptureFallback {
+    return this.fallback;
+  }
+
   coveredSec(): number {
-    const done = this.complete.reduce((sum, s) => sum + s.durationSec, 0);
-    const current =
+    const recordingElapsedSec =
       this.recorder && this.recorder.state === "recording"
         ? (performance.now() - this.segmentStartedAt) / 1000
         : 0;
-    return Math.min(this.windowSec, done + current);
+    return coveredSeconds({
+      complete: this.complete,
+      recordingElapsedSec,
+      windowSec: this.windowSec,
+    });
   }
 
   async start(): Promise<void> {
     if (this.started) return;
     this.lastError = null;
+    this.fallback = "none";
     this.resize();
-    this.pickMime();
+    this.mimeType = pickRecorderMimeType();
 
-    const videoStream = this.canvas.captureStream(30);
+    let videoStream: MediaStream;
+    try {
+      videoStream = this.openCanvasStream();
+    } catch (err) {
+      this.lastError = formatCaptureStreamError(err);
+      this.fallback = "tab-capture-hint";
+      throw new Error(this.lastError);
+    }
+
     const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
+    if (tracks.length === 0) {
+      this.lastError =
+        "Canvas capture produced no video track. Tab capture fallback is required.";
+      this.fallback = "tab-capture-hint";
+      throw new Error(this.lastError);
+    }
 
     try {
       const audioTrack = await this.captureAudioTrack();
-      if (audioTrack) tracks.push(audioTrack);
+      if (audioTrack) {
+        tracks.push(audioTrack);
+      } else {
+        this.fallback = "video-only";
+      }
     } catch {
       // Video-only still useful.
+      this.fallback = "video-only";
     }
 
     this.stream = new MediaStream(tracks);
@@ -112,28 +154,21 @@ export class RollingBuffer {
 
   /**
    * Returns the most recent contiguous capture covering up to `durationSec`
-   * (uses the latest complete slice(s) preferring a single valid WebM when
-   * possible — the newest slice, extended by previous slices only for duration
-   * metadata; playback uses the newest full slice blob for reliability).
+   * (uses the latest complete slice(s) preferring a single valid WebM).
    */
   async capture(durationSec: number): Promise<CaptureResult> {
     await this.rotateNow();
     if (this.complete.length === 0) {
-      throw new Error("El buffer aún no tiene video. Espera unos segundos.");
+      throw new Error("Buffer is still empty. Wait a few seconds and try again.");
     }
 
-    const want = Math.max(5, Math.min(durationSec, this.windowSec));
-    // Prefer the newest slice; if it's shorter than requested, still return it
-    // (editor can only trim within available media). Optionally stitch is unsafe
-    // for WebM, so we may take a longer recent slice by picking the best single blob.
-    let best = this.complete[this.complete.length - 1]!;
-    for (let i = this.complete.length - 1; i >= 0; i--) {
-      const s = this.complete[i]!;
-      if (s.durationSec >= want * 0.85) {
-        best = s;
-        break;
-      }
-      if (s.durationSec > best.durationSec) best = s;
+    const best = selectBestCompleteSlice(
+      this.complete,
+      durationSec,
+      this.windowSec,
+    );
+    if (!best) {
+      throw new Error("Buffer is still empty. Wait a few seconds and try again.");
     }
 
     return {
@@ -143,20 +178,19 @@ export class RollingBuffer {
     };
   }
 
-  private pickMime(): void {
-    const candidates = [
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm;codecs=vp8",
-      "video/webm",
-    ];
-    for (const c of candidates) {
-      if (MediaRecorder.isTypeSupported(c)) {
-        this.mimeType = c;
-        return;
-      }
+  private openCanvasStream(): MediaStream {
+    const canvas = this.canvas as HTMLCanvasElement & {
+      captureStream?: (fps?: number) => MediaStream;
+    };
+    if (typeof canvas.captureStream !== "function") {
+      throw new Error("canvas.captureStream is not supported in this browser");
     }
-    this.mimeType = "video/webm";
+    try {
+      return canvas.captureStream(30);
+    } catch (err) {
+      // SecurityError when the video frame is tainted / capture blocked.
+      throw err;
+    }
   }
 
   private resize(): void {
@@ -191,7 +225,10 @@ export class RollingBuffer {
       }
     } catch (err) {
       this.lastError =
-        err instanceof Error ? err.message : "Error dibujando el video";
+        err instanceof Error
+          ? `Drawing video frames failed: ${err.message}`
+          : "Drawing video frames failed (capture may be blocked)";
+      this.fallback = "tab-capture-hint";
     }
     this.raf = requestAnimationFrame(this.paintLoop);
   };
@@ -206,15 +243,24 @@ export class RollingBuffer {
       const track = cs?.getAudioTracks()[0];
       if (track) return track;
     } catch {
-      /* fall through */
+      /* fall through — common on MSE / cross-origin audio */
     }
 
-    this.audioCtx = new AudioContext();
-    const source = this.audioCtx.createMediaElementSource(this.video);
-    const dest = this.audioCtx.createMediaStreamDestination();
-    source.connect(dest);
-    source.connect(this.audioCtx.destination);
-    return dest.stream.getAudioTracks()[0] ?? null;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.audioCtx = new AudioCtx();
+      const source = this.audioCtx.createMediaElementSource(this.video);
+      const dest = this.audioCtx.createMediaStreamDestination();
+      source.connect(dest);
+      source.connect(this.audioCtx.destination);
+      return dest.stream.getAudioTracks()[0] ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private beginSlice(): void {
@@ -230,7 +276,7 @@ export class RollingBuffer {
       });
     } catch (err) {
       this.lastError =
-        err instanceof Error ? err.message : "MediaRecorder no disponible";
+        err instanceof Error ? err.message : "MediaRecorder is unavailable";
       return;
     }
 
@@ -238,7 +284,7 @@ export class RollingBuffer {
       if (ev.data && ev.data.size > 0) this.chunks.push(ev.data);
     };
     recorder.onerror = () => {
-      this.lastError = "Error al grabar el buffer";
+      this.lastError = "MediaRecorder error while filling the rolling buffer";
     };
     recorder.onstop = () => {
       const durationSec = (performance.now() - this.segmentStartedAt) / 1000;
@@ -247,24 +293,28 @@ export class RollingBuffer {
           type: this.mimeType.split(";")[0],
         });
         this.complete.push({ blob, durationSec, at: performance.now() });
-        this.trimComplete();
+        this.complete = trimCompleteSegments(
+          this.complete,
+          this.windowSec,
+          this.sliceSec,
+        );
       }
     };
 
     this.recorder = recorder;
-    recorder.start(1000);
+    try {
+      recorder.start(1000);
+    } catch (err) {
+      this.lastError =
+        err instanceof Error
+          ? `Could not start MediaRecorder: ${err.message}`
+          : "Could not start MediaRecorder";
+      return;
+    }
 
     this.rotateTimer = window.setTimeout(() => {
       void this.rotateNow().then(() => this.beginSlice());
     }, this.sliceSec * 1000);
-  }
-
-  private trimComplete(): void {
-    let total = this.complete.reduce((s, x) => s + x.durationSec, 0);
-    while (this.complete.length > 1 && total > this.windowSec + this.sliceSec) {
-      const removed = this.complete.shift();
-      total -= removed?.durationSec ?? 0;
-    }
   }
 
   private rotateNow(): Promise<void> {
@@ -286,4 +336,18 @@ export class RollingBuffer {
       }
     });
   }
+}
+
+function formatCaptureStreamError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  if (/SecurityError|taint|cross-origin|not allowed/i.test(message)) {
+    return (
+      "Video capture is blocked in this tab (canvas/captureStream). " +
+      "Reload the live page or use a tab-capture fallback when available."
+    );
+  }
+  if (/captureStream is not supported/i.test(message)) {
+    return message;
+  }
+  return `Could not start canvas capture: ${message}`;
 }

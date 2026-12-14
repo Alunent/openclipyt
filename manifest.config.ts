@@ -29,7 +29,13 @@ export default defineManifest({
     open_in_tab: true,
   },
   permissions: ["storage"],
-  host_permissions: ["https://www.youtube.com/*", "https://youtube.com/*"],
+  host_permissions: [
+    "https://www.youtube.com/*",
+    "https://youtube.com/*",
+    "http://127.0.0.1:3847/*",
+    "http://localhost:3847/*",
+  ],
+  optional_host_permissions: ["http://*/*", "https://*/*"],
   content_scripts: [
     {
       matches: ["https://www.youtube.com/*", "https://youtube.com/*"],

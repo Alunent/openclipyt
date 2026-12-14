@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DEFAULT_SHARE_BASE_URL } from "../lib/share";
 import { loadSettings, saveSettings } from "../lib/settings";
 import { DEFAULT_SETTINGS, type StoredSettings } from "../lib/types";
 
@@ -10,7 +11,10 @@ export function Options() {
     void loadSettings().then(setSettings);
   }, []);
 
-  const update = <K extends keyof StoredSettings>(key: K, value: StoredSettings[K]) => {
+  const update = <K extends keyof StoredSettings>(
+    key: K,
+    value: StoredSettings[K],
+  ) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
   };
@@ -63,6 +67,36 @@ export function Options() {
             onChange={(e) => update("muteLiveWhileEditing", e.target.checked)}
           />
         </label>
+      </section>
+
+      <section className="panel">
+        <h2>Share server (opcional)</h2>
+        <p className="muted">
+          Sube clips a un servidor OpenClip self-hosted solo con un gesto
+          explícito en el editor. Nada se envía hasta que actives el opt-in y
+          pulses compartir. API: GET /api/config · POST /api/clips (puerto
+          local por defecto {DEFAULT_SHARE_BASE_URL.replace(/^https?:\/\//, "")}
+          ).
+        </p>
+        <label className="row">
+          <span>Permitir subidas al share server (opt-in)</span>
+          <input
+            type="checkbox"
+            checked={settings.shareOptIn}
+            onChange={(e) => update("shareOptIn", e.target.checked)}
+          />
+        </label>
+        <div className="field">
+          <label htmlFor="shareServerUrl">Share server URL</label>
+          <input
+            id="shareServerUrl"
+            type="url"
+            placeholder={DEFAULT_SHARE_BASE_URL}
+            value={settings.shareServerUrl}
+            disabled={!settings.shareOptIn}
+            onChange={(e) => update("shareServerUrl", e.target.value)}
+          />
+        </div>
       </section>
 
       <section className="panel">
